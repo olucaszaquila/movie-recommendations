@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Ferramentas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Ambiente
+.env
+
+# Dataset (baixado do Kaggle, não versionado)
+data/*.csv
+
+# IDEs
+.vscode/
+.idea/
