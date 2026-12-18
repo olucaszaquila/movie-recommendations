@@ -60,6 +60,14 @@ class FilmeRepository:
     def obter(self, filme_id: int) -> Filme | None:
         return self.session.get(Filme, filme_id, options=CARREGAR_RELACOES)
 
+    def obter_varios(self, filme_ids: list[int]) -> dict[int, Filme]:
+        if not filme_ids:
+            return {}
+        filmes = self.session.scalars(
+            select(Filme).where(Filme.id.in_(filme_ids)).options(*CARREGAR_RELACOES)
+        ).all()
+        return {f.id: f for f in filmes}
+
     def listar_generos(self) -> Sequence[Genero]:
         return self.session.scalars(select(Genero).order_by(Genero.nome)).all()
 
