@@ -1,6 +1,6 @@
 [project]
 name = "movie-recommendations"
-version = "0.1.0"
+version = "1.0.0"
 description = "API de recomendação de filmes baseada em histórico e preferências do usuário."
 requires-python = ">=3.12"
 dependencies = [
@@ -18,7 +18,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.3",
-    "httpx>=0.28",
+    "httpx2>=2.18",
     "ruff>=0.8",
     "mypy>=1.13",
 ]
@@ -47,6 +47,7 @@ exclude = ["alembic/"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["integracao: testes que usam um Postgres real (pulados se o banco estiver indisponível)"]
 
 [[tool.mypy.overrides]]
 module = ["scipy", "scipy.*"]

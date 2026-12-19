@@ -89,9 +89,10 @@ def _pessoas_frequentes(filmes: list[FilmeTMDB]) -> tuple[list[int], list[int]]:
 def _sortear_perfil(
     rng: random.Random, generos: list[int], diretores: list[int], atores: list[int]
 ) -> PerfilGosto:
-    favoritos = rng.sample(generos, k=rng.choice([1, 2, 2, 3]))
+    # min(): catálogos pequenos podem ter menos gêneros do que o sorteado.
+    favoritos = rng.sample(generos, k=min(rng.choice([1, 2, 2, 3]), len(generos)))
     restantes = [g for g in generos if g not in favoritos]
-    evitados = rng.sample(restantes, k=rng.choice([0, 1, 1, 2]))
+    evitados = rng.sample(restantes, k=min(rng.choice([0, 1, 1, 2]), len(restantes)))
 
     pessoas: set[int] = set()
     if diretores and rng.random() < 0.5:

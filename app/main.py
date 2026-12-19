@@ -24,9 +24,55 @@ from app.schemas.recomendacao import RecomendacoesResposta
 logger = logging.getLogger(__name__)
 
 DESCRICAO = """
-API de recomendação de filmes baseada no histórico de visualização e nas avaliações
-de cada usuário.
+API de recomendação de filmes baseada no histórico de visualização e nas avaliações de cada
+usuário. O catálogo é o dataset **TMDB 5000** (4.803 filmes, com gêneros, diretores e elenco);
+o banco vem com 500 usuários sintéticos para que as recomendações tenham histórico desde o início.
+
+## Como usar
+
+1. Escolha um usuário em `GET /usuarios` ou crie um em `POST /usuarios`.
+2. Avalie filmes com `PUT /usuarios/{usuario_id}/avaliacoes/{filme_id}` (1 a 5 estrelas) ou
+   marque como assistidos com `PUT /usuarios/{usuario_id}/visualizacoes/{filme_id}`.
+3. Peça recomendações em `GET /filmes/{usuario_id}/recomendacoes`.
+
+Os IDs de filmes são os do TMDB (ex.: `27205` = *Inception*); busque-os em `GET /filmes?busca=`.
+
+## Como a recomendação funciona
+
+```
+score = 0,7 * conteúdo + 0,2 * colaborativo + 0,1 * popularidade
+```
+
+- **Conteúdo**: afinidade entre o filme e o perfil do usuário (gêneros, diretores e atores dos
+  filmes que ele assistiu, pesados pela nota; notas baixas afastam).
+- **Colaborativo**: similaridade item-item, calculada a partir das notas de todos os usuários.
+  Seu peso cresce com o número de avaliações do usuário (até 15).
+- **Popularidade**: nota média do TMDB ponderada pelo número de votos.
+
+Usuários sem histórico recebem os filmes mais bem avaliados. Cada recomendação traz um `motivo`
+legível e a contribuição de cada sinal. Veja também `GET /usuarios/{usuario_id}/perfil`.
+
+## Convenções
+
+- **Paginação**: `pagina` (a partir de 1) e `tamanho` (até 100); a resposta traz `total` e
+  `total_paginas`.
+- **Erros de negócio**: `{"detail": "mensagem"}` com status 404 (não encontrado),
+  409 (conflito) ou 422 (valor inexistente, como um gênero).
+- **Erros de validação**: status 422 no formato padrão do FastAPI (lista de campos inválidos).
 """
+
+TAGS = [
+    {"name": "Filmes", "description": "Catálogo de filmes e gêneros."},
+    {
+        "name": "Recomendações",
+        "description": "Recomendações personalizadas, com motivo e composição do score.",
+    },
+    {
+        "name": "Usuários",
+        "description": "Usuários, avaliações, filmes assistidos e preferências inferidas.",
+    },
+    {"name": "Infraestrutura", "description": "Verificação de saúde da aplicação."},
+]
 
 STATUS_POR_ERRO: dict[type[DominioError], int] = {
     RecursoNaoEncontradoError: status.HTTP_404_NOT_FOUND,
@@ -80,7 +126,8 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Recomendação de Filmes",
         description=DESCRICAO,
-        version="0.1.0",
+        version="1.0.0",
+        openapi_tags=TAGS,
         lifespan=lifespan,
     )
 

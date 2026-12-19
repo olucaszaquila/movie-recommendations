@@ -30,14 +30,10 @@ class RecomendacaoRepository:
             (u, f): n
             for u, f, n in self.session.execute(
                 select(Avaliacao.usuario_id, Avaliacao.filme_id, Avaliacao.nota)
-            )
-            .tuples()
-            .all()
+            ).all()
         }
         pares = set(notas) | set(
-            self.session.execute(select(Visualizacao.usuario_id, Visualizacao.filme_id))
-            .tuples()
-            .all()
+            self.session.execute(select(Visualizacao.usuario_id, Visualizacao.filme_id)).all()
         )
         resultado: dict[int, list[Interacao]] = {}
         for usuario_id, filme_id in sorted(pares):
@@ -53,9 +49,7 @@ class RecomendacaoRepository:
                 select(Filme.id, Filme.titulo, Filme.nota_media, Filme.total_votos).order_by(
                     Filme.id
                 )
-            )
-            .tuples()
-            .all()
+            ).all()
         ]
         creditos_relevantes = or_(Credito.papel == PapelCredito.DIRETOR, Credito.ordem < MAX_ATORES)
         creditos = [
@@ -64,35 +58,29 @@ class RecomendacaoRepository:
                 select(Credito.filme_id, Credito.pessoa_id, Credito.papel, Credito.ordem).where(
                     creditos_relevantes
                 )
-            )
-            .tuples()
-            .all()
+            ).all()
         ]
         pessoas = dict(
             self.session.execute(
                 select(Pessoa.id, Pessoa.nome).where(
                     Pessoa.id.in_(select(Credito.pessoa_id).where(creditos_relevantes))
                 )
-            )
-            .tuples()
-            .all()
+            ).all()
         )
         return DadosRecomendacao(
             filmes=filmes,
-            generos=dict(self.session.execute(select(Genero.id, Genero.nome)).tuples().all()),
+            generos=dict(self.session.execute(select(Genero.id, Genero.nome)).all()),
             pessoas=pessoas,
             filme_generos=list(
-                self.session.execute(select(filme_genero.c.filme_id, filme_genero.c.genero_id))
-                .tuples()
-                .all()
+                self.session.execute(
+                    select(filme_genero.c.filme_id, filme_genero.c.genero_id)
+                ).all()
             ),
             creditos=creditos,
             avaliacoes=list(
                 self.session.execute(
                     select(Avaliacao.usuario_id, Avaliacao.filme_id, Avaliacao.nota)
-                )
-                .tuples()
-                .all()
+                ).all()
             ),
         )
 

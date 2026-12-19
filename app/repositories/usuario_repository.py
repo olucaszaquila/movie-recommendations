@@ -54,9 +54,7 @@ class UsuarioRepository:
         notas = dict(
             self.session.execute(
                 select(Avaliacao.filme_id, Avaliacao.nota).where(Avaliacao.usuario_id == usuario_id)
-            )
-            .tuples()
-            .all()
+            ).all()
         )
         assistidos = self.session.scalars(
             select(Visualizacao.filme_id).where(Visualizacao.usuario_id == usuario_id)
