@@ -10,7 +10,7 @@ popularidade), explica cada recomendação e foi ajustado com uma **avaliação 
 - Catálogo real: **4.803 filmes** do dataset TMDB 5000, com gêneros, diretores e elenco.
 - 500 usuários sintéticos com gostos coerentes, para haver histórico desde o primeiro acesso.
 - Recomendações em ~20 ms por requisição, com modelo pré-calculado e cache por usuário.
-- Documentação interativa (Swagger) em `/docs`, 61 testes automatizados e CI no GitHub Actions.
+- Documentação interativa (Swagger) em `/docs`, 64 testes automatizados e CI no GitHub Actions.
 
 ## Sumário
 
@@ -20,26 +20,43 @@ popularidade), explica cada recomendação e foi ajustado com uma **avaliação 
 - [Avaliação offline](#avaliação-offline)
 - [Dados](#dados)
 - [Arquitetura](#arquitetura)
-- [Performance e escalabilidade](#performance-e-escalabilidade)
-- [Decisões e trade-offs](#decisões-e-trade-offs)
-- [Próximos passos](#próximos-passos)
 
 ## Como rodar
 
 ### Pré-requisitos
 
-- [Docker](https://docs.docker.com/get-docker/) com Docker Compose.
-- O dataset [TMDB 5000 Movie Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata)
-  (o download exige uma conta gratuita no Kaggle). Ele não é versionado no repositório.
+Só o [Docker](https://docs.docker.com/get-docker/) com Docker Compose. Não é preciso baixar
+nenhum dataset: o repositório já traz uma **versão reduzida dos dados** (veja abaixo).
+
+### Dados: versão reduzida (padrão) ou completa (opcional)
+
+O catálogo vem do [TMDB 5000 Movie Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata),
+cujos CSVs originais têm 45 MB e exigem uma conta no Kaggle para baixar. Por isso há duas fontes,
+e o seed escolhe sozinho:
+
+| Fonte | Onde | Quando é usada |
+|---|---|---|
+| **Completa** (CSVs originais do Kaggle) | `data/tmdb_5000_movies.csv` e `data/tmdb_5000_credits.csv` (não versionados) | Sempre que os dois arquivos estiverem em `data/` |
+| **Reduzida** (versionada, 1,3 MB) | `data/tmdb_5000_reduzido.json.gz` | Quando os CSVs não estão lá: é o caso padrão logo após o clone |
+
+A versão reduzida é gerada a partir dos CSVs e guarda **todos os 4.803 filmes**, só com os
+campos que a aplicação usa (título, sinopse, data, duração, nota, gêneros, diretores e elenco
+principal). O resultado é o mesmo nas duas fontes: mesmo banco, mesmos usuários sintéticos,
+mesmas recomendações. A versão completa só é útil para regenerar o arquivo reduzido
+(`python -m app.seed.tmdb`, que também confere se os dois batem) ou para evoluir o projeto
+com campos que ainda não usamos, como palavras-chave.
+
+Para usar a versão completa: baixe os CSVs, coloque-os em `data/` e popule o banco do zero
+(`docker compose down -v` antes de subir de novo, porque o seed não roda se o banco já tem dados).
+O log da API mostra qual fonte foi usada.
 
 ### Passo a passo
 
-1. Clone o repositório e coloque os dois arquivos do dataset na pasta `data/`:
+1. Clone o repositório:
 
-   ```
-   data/
-   ├── tmdb_5000_movies.csv
-   └── tmdb_5000_credits.csv
+   ```bash
+   git clone https://github.com/olucaszaquila/movie-recommendations.git
+   cd movie-recommendations
    ```
 
 2. Suba tudo com um comando:
@@ -86,7 +103,7 @@ uvicorn app.main:app --reload
 ### Testes e qualidade
 
 ```bash
-pytest                 # 61 testes: unitários + integração
+pytest                 # 64 testes: unitários + integração
 ruff check . && ruff format --check .
 mypy app tests         # modo strict
 python -m app.recommender.avaliacao_offline   # métricas do recomendador
@@ -278,8 +295,14 @@ com ~440 usuários em cada:
 
 ## Dados
 
-- **Catálogo**: TMDB 5000 (Kaggle), com 4.803 filmes, 20 gêneros (traduzidos para português),
-  diretores e os 8 primeiros atores de cada filme, num total de 17.498 pessoas e 41.978 créditos.
+- **Catálogo**: [TMDB 5000 Movie Dataset](https://www.kaggle.com/datasets/tmdb/tmdb-movie-metadata)
+  (Kaggle), com 4.803 filmes, 20 gêneros (traduzidos para português), diretores e os 8
+  primeiros atores de cada filme, num total de 17.498 pessoas e 41.978 créditos.
+- **Versão reduzida e completa**: o repositório traz uma versão reduzida do catálogo, e o seed
+  usa os CSVs completos quando eles estão em `data/`. Detalhes em
+  [Dados: versão reduzida ou completa](#dados-versão-reduzida-padrão-ou-completa-opcional).
+- **Atribuição**: os dados de filmes vêm do [TMDB](https://www.themoviedb.org/). Este projeto
+  usa dados do TMDB, mas não é endossado nem certificado pelo TMDB.
 - **Usuários sintéticos**: o dataset não traz avaliações individuais, então o seed gera 500
   usuários. Cada um recebe um **gosto oculto** (1 a 3 gêneros favoritos, até 2 evitados e às
   vezes um diretor ou ator favorito). Os filmes que ele assiste e as notas que dá são sorteados
@@ -326,4 +349,4 @@ e pode ser avaliado offline sem subir a API.
   ICU pt-BR para ordenar acentos corretamente, `INSERT ... ON CONFLICT` para avaliações
   idempotentes, *advisory lock* no seed e constraints (nota entre 1 e 5, uma avaliação por
   usuário e filme).
-- **Qualidade**: mypy em modo strict, ruff, 61 testes e CI com Postgres real.
+- **Qualidade**: mypy em modo strict, ruff, 64 testes e CI com Postgres real.

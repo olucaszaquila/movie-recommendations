@@ -8,9 +8,12 @@ import pytest
 from app.seed.tmdb import (
     ARQUIVO_CREDITOS,
     ARQUIVO_FILMES,
+    ARQUIVO_REDUZIDO,
     MAX_ELENCO,
     DatasetNaoEncontradoError,
+    carregar_reduzido,
     carregar_tmdb,
+    salvar_reduzido,
 )
 from app.seed.usuarios_sinteticos import gerar_usuarios
 
@@ -105,6 +108,38 @@ def test_campos_vazios_viram_nulos(tmp_path: Path) -> None:
 def test_dataset_ausente_explica_como_baixar(tmp_path: Path) -> None:
     with pytest.raises(DatasetNaoEncontradoError, match="kaggle"):
         carregar_tmdb(tmp_path)
+
+
+def test_arquivo_reduzido_reproduz_os_csvs(tmp_path: Path) -> None:
+    escrever_dataset(tmp_path)
+    dados = carregar_tmdb(tmp_path)
+    destino = tmp_path / ARQUIVO_REDUZIDO
+
+    salvar_reduzido(dados, destino)
+    bytes_gerados = destino.read_bytes()
+    salvar_reduzido(dados, destino)
+
+    assert carregar_reduzido(destino) == dados
+    assert destino.read_bytes() == bytes_gerados  # determinístico: não muda à toa no git
+
+
+def test_sem_csvs_usa_o_arquivo_reduzido(tmp_path: Path) -> None:
+    escrever_dataset(tmp_path)
+    dados = carregar_tmdb(tmp_path)
+    salvar_reduzido(dados, tmp_path / ARQUIVO_REDUZIDO)
+    (tmp_path / ARQUIVO_FILMES).unlink()
+    (tmp_path / ARQUIVO_CREDITOS).unlink()
+
+    assert carregar_tmdb(tmp_path) == dados
+
+
+def test_arquivo_reduzido_versionado_tem_o_catalogo_completo() -> None:
+    dados = carregar_reduzido(Path("data") / ARQUIVO_REDUZIDO)
+
+    assert len(dados.filmes) == 4803
+    assert len(dados.generos) == 20
+    inception = next(f for f in dados.filmes if f.id == 27205)
+    assert inception.diretores == ((525, "Christopher Nolan"),)
 
 
 def test_usuarios_sinteticos_sao_reprodutiveis_e_validos(tmp_path: Path) -> None:

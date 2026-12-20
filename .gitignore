@@ -17,7 +17,7 @@ htmlcov/
 # Ambiente
 .env
 
-# Dataset (baixado do Kaggle, não versionado)
+# Dataset original do Kaggle (não versionado; o reduzido, data/*.json.gz, é versionado)
 data/*.csv
 
 # IDEs
