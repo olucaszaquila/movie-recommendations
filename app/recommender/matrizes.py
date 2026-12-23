@@ -15,7 +15,7 @@ def manter_maiores_por_linha(matriz: sp.csr_array, k: int) -> sp.csr_array:
     """Mantém apenas os k maiores valores de cada linha (os k vizinhos mais similares)."""
     matriz = sp.csr_array(matriz)
     linhas, colunas, valores = [], [], []
-    for linha in range(matriz.shape[0]):
+    for linha in range(len(matriz.indptr) - 1):
         inicio, fim = matriz.indptr[linha], matriz.indptr[linha + 1]
         if inicio == fim:
             continue

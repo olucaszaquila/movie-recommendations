@@ -170,7 +170,7 @@ def favoritos(
 
     gostou = (pesos_hist > 0).astype(np.float64)
     for bloco, features in modelo.blocos.items():
-        if features.presenca.shape[1] == 0:
+        if len(features.ids) == 0:
             continue
         presenca = features.presenca[posicoes]
         soma = np.asarray(presenca.T @ pesos_hist).ravel()
@@ -213,7 +213,7 @@ def _calcular_sinais(
 
     for bloco, peso_bloco in PESOS_BLOCOS.items():
         features = modelo.blocos[bloco]
-        if features.matriz.shape[1] == 0:
+        if len(features.ids) == 0:
             perfis[bloco] = np.zeros(0)
             conteudo_por_bloco[bloco] = np.zeros(total)
             continue
